@@ -8,8 +8,8 @@ import sys
 import tempfile
 import unittest
 
-CONF = Path(__file__).resolve().parents[1] / 'dot_config/agent-orchestration'
-PKG = Path(__file__).resolve().parents[1] / 'dot_config/agent-packages/chief-of-agents'
+CONF = Path(__file__).resolve().parents[1] / 'agent-orchestration'
+PKG = Path(__file__).resolve().parents[1] / 'agent-packages/chief-of-agents'
 
 FAKE_HC = '''#!/bin/sh
 echo "$@" >> "$FAKE_LOG"
@@ -47,7 +47,7 @@ class Env:
             (root / 'bin' / name).write_text(text); (root / 'bin' / name).chmod(0o755)
         (root / 'py').mkdir(); (root / 'py/sitecustomize.py').write_text(NOT_WSL_PY)
         conf = root / '.config/agent-orchestration'; conf.mkdir(parents=True)
-        shutil.copy(CONF / 'executable_current-app.sh', conf / 'current-app.sh')
+        shutil.copy(CONF / 'current-app.sh', conf / 'current-app.sh')
         (root / '.config/agent-packages').symlink_to(PKG.parent)
         self.log = root / 'hc.log'
         get = root / 'get.json'

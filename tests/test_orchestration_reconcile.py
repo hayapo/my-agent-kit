@@ -11,7 +11,7 @@ from unittest import mock
 
 
 SOURCE = (Path(__file__).resolve().parents[1]
-          / 'dot_config/agent-packages/chief-of-agents/scripts/orchestrate.py')
+          / 'agent-packages/chief-of-agents/scripts/orchestrate.py')
 sys.path.insert(0, str((SOURCE).parent))
 spec = importlib.util.spec_from_file_location('orchestration_reconcile', SOURCE)
 orchestrate = importlib.util.module_from_spec(spec)

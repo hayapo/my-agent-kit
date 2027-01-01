@@ -1,7 +1,7 @@
 #!/bin/sh
 # Tests for chief-hook.sh: sh test_chief_hook.sh
 here=$(cd "$(dirname "$0")" && pwd)
-hook="$here/executable_chief-hook.sh"; [ -f "$hook" ] || hook="$here/chief-hook.sh"
+hook="$here/chief-hook.sh"
 req="$HOME/.local/state/agent-orchestration/requests"
 pass=0 fail=0
 # Ubuntu には OS 標準の jq がないので、jq の実体があるディレクトリだけを足す
@@ -163,27 +163,6 @@ fh=$(mktemp -d); HOME=$fh; req="$HOME/.local/state/agent-orchestration/requests"
 yomiyasu_cases
 HOME=$real_home; req="$HOME/.local/state/agent-orchestration/requests"; rm -rf "$fh"
 
-# Rendered chief-settings: substitute the only template action, then check content.
-tpl="$here/chief-settings.json.tmpl"
-if [ -f "$tpl" ]; then
-  rendered=$(mktemp)
-  sed 's#{{ \.chezmoi\.homeDir }}#/home/test#g' "$tpl" > "$rendered"
-  t() { if "$@" >/dev/null 2>&1; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL settings: $*"; fi; }
-  t jq -e . "$rendered"
-  t sh -c '! grep -qF "{{" "$1"' sh "$rendered"
-  t jq -e '[.permissions.allow[] | select(test("python"))] == ["Bash(/usr/bin/python3 /home/test/.agents/skills/yomiyasu/scripts/yomiyasu_check.py *)", "Bash(/usr/bin/python3 /home/test/.agents/skills/yomiyasu/scripts/yomiyasu_lint.py *)"]' "$rendered"
-  t jq -e '.env.YOMIYASU_STATE_DIR == "~/.local/state/agent-orchestration/chief/.yomiyasu"' "$rendered"
-  t jq -e '.sandbox.filesystem.allowWrite == ["~/.local/state/agent-orchestration/requests", "~/.local/state/agent-orchestration/chief/.yomiyasu"]' "$rendered"
-  t jq -e '.permissions.allow | index("Edit(~/.local/state/agent-orchestration/chief/projects/**/drafts/**)") != null' "$rendered"
-  t jq -e '[.permissions.ask[] | select(test(" (apply|commit|push)( |\\)|$)"))] | length == 6' "$rendered"
-  t jq -e '[.permissions.allow[] | select(test("agent-orchestration (apply|commit|push|init|close|cancel)"))] == []' "$rendered"
-  # Inside the sandbox a command cannot reach the terminal app or sbx.
-  t jq -e '[.permissions | (.allow + .ask)[] | select(startswith("Bash(agent-orchestration ")) | .[5:-1]] - .sandbox.excludedCommands == []' "$rendered"
-  rm -f "$rendered"
-else
-  fail=$((fail + 1)); echo "FAIL: chief-settings.json.tmpl missing"
-fi
-
 # Smoke: yomiyasu writes its state only under YOMIYASU_STATE_DIR (skipped without the skill).
 sk="${YOMIYASU_SKILL_DIR:-$HOME/.agents/skills/yomiyasu}/scripts/yomiyasu_check.py"
 if [ -f "$sk" ] && [ -x /usr/bin/python3 ]; then
@@ -195,14 +174,14 @@ else
   echo "skip: yomiyasu smoke (skill not installed)"
 fi
 
-# Launcher: a neutral cwd per project, shared writable dirs; tests are not deployed.
-launcher="$here/bin/executable_agent-orchestration"
+# Launcher: a neutral cwd per project, shared writable dirs.
+launcher="$here/bin/agent-orchestration"
 chk() { if "$@" >/dev/null 2>&1; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL: $*"; fi; }
 tmp=$(mktemp -d) || exit 1
 lh=$(cd "$tmp" && pwd -P); lc="$lh/.local/state/agent-orchestration/chief"
 mkdir -p "$lh/bin" "$lh/.config/agent-orchestration" "$lh/work/a b" "$lh/work/c"
 touch "$lh/.config/agent-orchestration/chief-settings.json" "$lh/.config/agent-orchestration/chief-hook.sh"
-cp "$here/executable_current-app.sh" "$lh/.config/agent-orchestration/current-app.sh"
+cp "$here/current-app.sh" "$lh/.config/agent-orchestration/current-app.sh"
 unset REX_BLOCK HC_TERMINAL_ID HERDR_ENV  # of the terminal the tests run in
 printf '#!/bin/sh\npwd -P\necho "$AGENT_ORCH_PROJECT_CWD"\n' > "$lh/bin/claude"; chmod +x "$lh/bin/claude"
 for p in "$lh/work/a b" "$lh/work/c"; do
@@ -252,8 +231,6 @@ chk test "$(echo 1 | chief sh "$launcher" chief 2>/dev/null)" = "work|company"
 nostart() { if "$@" >/dev/null 2>&1 </dev/null; then fail=$((fail + 1)); echo "FAIL: started: $*"; else pass=$((pass + 1)); fi; }
 nostart chief sh "$launcher" chief
 rm -rf "$tmp"
-ign="$here/../../.chezmoiignore"
-if [ -f "$ign" ]; then chk grep -qx '\*\*/test_\*\.sh' "$ign"; chk grep -qx '\*\*/test_\*\.py' "$ign"; fi
 
 echo "passed $pass, failed $fail"
 [ "$fail" = 0 ]

@@ -15,7 +15,7 @@ chmod +x "$bin/ps"
 pass=0 fail=0
 check() { # WANT ENV...
   want=$1; shift
-  got=$(env -i PATH="$bin:$PATH" "$@" sh "$here/executable_current-app.sh" 2>/dev/null) || got=refused
+  got=$(env -i PATH="$bin:$PATH" "$@" sh "$here/current-app.sh" 2>/dev/null) || got=refused
   if [ "$got" = "$want" ]; then pass=$((pass + 1)); else fail=$((fail + 1)); echo "FAIL want '$want' got '$got': $*"; fi
 }
 rex='REX_BLOCK=block:1' hc='HC_TERMINAL_ID=t7' tui='HERDR_ENV=1'

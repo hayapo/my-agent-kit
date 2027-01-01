@@ -265,7 +265,7 @@ def worker_network(role): return for_role('worker_network', role)
 def worker_mcp(role): return for_role('worker_mcp', role)
 
 
-# Also set in dot_config/herdr-core/templates/orch-*.md.tmpl, for hc workers on the host.
+# The hc worker templates of the dotfiles (orch-*.md) set the same model, for hc workers on the host.
 CODEX_MODEL = 'gpt-6.1-sol'
 
 

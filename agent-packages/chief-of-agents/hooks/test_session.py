@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 HOOK = Path(__file__).resolve().parent / 'session.py'
-CURRENT_APP = HOOK.parents[3] / 'agent-orchestration/executable_current-app.sh'
+CURRENT_APP = HOOK.parents[3] / 'agent-orchestration/current-app.sh'
 FAKE = '''#!/bin/sh
 # Counts calls; fails until $FAIL_UNTIL calls have happened; $PANE is the pane_id returned.
 n=$(cat "$HOME/count" 2>/dev/null || echo 0); n=$((n+1)); echo $n > "$HOME/count"

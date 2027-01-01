@@ -16,7 +16,7 @@ Sources checked 2026-11-11:
 - https://code.claude.com/docs/en/hooks : SessionStart startup/resume/compact,
   hookSpecificOutput.additionalContext, lifecycle hooks.
 
-Only manifest and original local packages are chezmoi-owned. The existing
+Only the manifest is chezmoi-owned; mise installs the local packages from a my-agent-kit release. The existing
 herdrdev/herdr dependency remains for legacy workflows; this adapter never invokes
 it. No APM config.json is necessary. Do not add acquired dependencies, generated
 skills, hook settings, compiled instructions or caches to chezmoi. Existing hooks
@@ -131,30 +131,17 @@ No live record was created here: hc/herdr-app are still absent.
 
 ## Repeatable repository regression checks
 
-Run from this repository:
+Run from the my-agent-kit repository:
 
 ```
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests/orchestration -v
-PYTHONDONTWRITEBYTECODE=1 python3 tests/orchestration/check_apm.py
+for t in tests/test_*.py agent-packages/chief-of-agents/scripts/test_orchestrate.py agent-packages/chief-of-agents/hooks/test_session.py; do python3 -B "$t"; done
+for t in agent-orchestration/test_*.sh agent-packages/agent-sandbox/scripts/test_agent_sandbox.sh; do sh "$t"; done
 ```
 
-The second command uses chezmoi dump (not apply) against the real source files and
-actual dot_apm/apm.yml.tmpl into a temporary HOME. It retains herdrdev/herdr, checks
-rendered absolute local paths, and verifies both targets, existing hooks, local
-updates, compile and a legitimately generated temporary lock. It requires network
-for herdr; a network failure is NOT reported as a passing local-only substitute.
-No temporary lock is copied back. Neither test enrolls a real session or enables
-any live harness.
-
-Snapshot/cleanup regression coverage includes stale cleanup retries, changes during
-cleanup, recovery through implementing with replacement workers and fresh reports,
-Git selection (tracked plus nonignored untracked), ignored dependency symlinks and
-outputs, explicit additional paths, link-string hashing and no-follow file/parent
-replacement races. Git selection unit tests stub only ls-files output and assert
-its command/cwd; filesystem hashing and race operations use real temporary files.
-Non-Git fixtures continue to cover full-tree additions, deletions and permissions.
-These tests do not replace the live hc/herdr-app gates above. APM manifest and
-installation responsibilities are unchanged by the snapshot/cleanup fixes.
+They use a temporary HOME with fake hc, herdr-app and sbx. None enrolls a real
+session, deploys with APM or enables any live harness, and none replaces the live
+hc/herdr-app gates above. The rendered chief-settings and the agent-base sandbox
+kit live in the dotfiles, whose own tests cover them.
 
 The TUI mock suite covers persisted separate-tab creation, the first worker
 pane, `agent start` and no-wait initial prompt, worker-originated notification
