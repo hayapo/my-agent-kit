@@ -265,7 +265,6 @@ def worker_network(role): return for_role('worker_network', role)
 def worker_mcp(role): return for_role('worker_mcp', role)
 
 
-# The hc worker templates of the dotfiles (orch-*.md) set the same model, for hc workers on the host.
 CODEX_MODEL = 'gpt-6.1-sol'
 
 
@@ -420,11 +419,17 @@ def sandbox_argv(task, worker, harness, first):
     return str(d), argv + opts + ['-w', in_sandbox(d / worker['src']), '--'] + agent_args + [first]
 
 
+def host_argv(role, harness):
+    """(argv, agent arguments) that start a worker on the host; the hc templates run it with `agent-orchestration worker`."""
+    agent_args = ['--model', worker_model(role, harness)] + (['--permission-mode', 'plan'] if role == 'planner' else [])
+    program = 'claude' if harness == 'claude' else str(BIN / 'codex-local')
+    return [*(['envchain', 'litellm'] if shutil.which('envchain') else []), program, *agent_args], agent_args
+
+
 def host_launch(task, worker, harness):
     """(cwd, argv, agent arguments) that start the worker on the host with the first instruction as an argument."""
-    agent_args = ['--model', worker_model(worker['role'], harness)] + (['--permission-mode', 'plan'] if worker['role'] == 'planner' else [])
-    program = 'claude' if harness == 'claude' else str(BIN / 'codex-local')
-    return task['cwd'], [*(['envchain', 'litellm'] if shutil.which('envchain') else []), program, *agent_args], agent_args
+    argv, agent_args = host_argv(worker['role'], harness)
+    return task['cwd'], argv, agent_args
 
 
 def first_instruction(task, worker, request):
@@ -1086,7 +1091,12 @@ def main():
     view = p.add_mutually_exclusive_group()
     view.add_argument('--json', action='store_true'); view.add_argument('--watch', action='store_true')
     sub.add_parser('relay', help='Internal: forward sbx worker outbox notifications (started by init/launch/reconcile)')
+    p = sub.add_parser('worker', help='Internal: start a host worker (run by the orch-* hc templates)')
+    p.add_argument('harness', choices=('codex', 'claude')); p.add_argument('role', choices=ROLES)
     args = parser.parse_args()
+    if args.action == 'worker':
+        argv, _ = host_argv(args.role, args.harness)
+        return os.execvp(argv[0], argv)
     ROOT.mkdir(parents=True, exist_ok=True, mode=0o700)
     if args.action == 'relay': return relay_loop()
     if args.action == 'status':

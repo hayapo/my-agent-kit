@@ -250,9 +250,9 @@ exited) always end with Enter: they wait in the Chief's input until its next mes
   or `yomiyasu_lint.py`, and only when every character after `/usr/bin/python3` is in `A-Za-z0-9_./=:,+@%-` or space/tab (no quotes, backslash, braces, globs, `~`, `!`, non-ASCII, except `--stance=<勧め|決まり|説明>` or `--stance <value>` with those exact three values, so option names cannot be disguised and text must live in files; no other python, and no `--words` / `--state-dir` option, including `=value` forms and prefixes such as `--word` or `--state`, no `--stdin` input: heredocs and redirection stay banned).
   Edit/Write are allowed only under ~/.local/state/agent-orchestration/requests/,
   drafts/ in that per-project directory (the launcher creates it) and
-  ~/.claude/plans/ (the Chief copies the Planner's plan into its own plan file). The settings file is
-  a chezmoi template (`chief-settings.json.tmpl`, deployed as `chief-settings.json`) so the yomiyasu
-  rules carry the real home directory; `YOMIYASU_STATE_DIR` points at chief/.yomiyasu, which is
+  ~/.claude/plans/ (the Chief copies the Planner's plan into its own plan file). The launcher
+  replaces `$HOME` in the settings file with the real home directory, so the yomiyasu rules
+  match the literal command; `YOMIYASU_STATE_DIR` points at chief/.yomiyasu, which is
   sandbox-writable together with the cwd.
   The hook is registered fail-closed (`|| exit 2`): a missing or failing hook blocks.
 - `--tools` is the tool allowlist. Settings deny rules are a second layer: WebFetch,

@@ -15,7 +15,8 @@ Chief or worker runs in Herdr. `scripts/herdr_adapter.py` holds these operations
 - `launch --popup` is only for an explicit user request: it omits both herdr labels and uses
   terminal.peek on the returned terminal, giving it no dedicated pane.
 - sbx workers run as the `hc run` argv without a template: hc sees `env`, not an agent, so a
-  template first message would wait on readiness. Host workers start from the `orch-*` templates.
+  template first message would wait on readiness. Host workers start from the `orch-*` templates,
+  whose command is `agent-orchestration worker HARNESS ROLE`: the same argv as the other apps.
 - hc keep only covers terminal loss by leaving a shell. App adoption may set keep=true.
 - herdr-app on Windows driving hc in WSL shows this core as a remote machine, so
   its IDs read `<machine>/...` while hc uses the bare form. The adapter normalizes

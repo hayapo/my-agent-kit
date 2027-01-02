@@ -21,14 +21,14 @@ if [ "${1:-}" = chief ]; then
   for f in "$conf/chief-settings.json" "$conf/chief-hook.sh" "$conf/current-app.sh"; do
     [ -f "$f" ] || { echo "agent-orchestration chief: missing $f; run chezmoi apply" >&2; exit 1; }
   done
-  settings="$conf/chief-settings.json"
-  if [ "$account" = personal ]; then
-    # These override the company gateway in ~/.claude/settings.json. Without the empty apiKeyHelper,
-    # Claude Code would send the company key to Anthropic instead of the /login.
-    settings=$(jq -c '. * {apiKeyHelper: "", env: {ANTHROPIC_BASE_URL: "https://api.anthropic.com",
+  # Permission rules match the literal command, so the yomiyasu rules need the real home directory.
+  # With --personal, the settings override the company gateway in ~/.claude/settings.json. Without
+  # the empty apiKeyHelper, Claude Code would send the company key to Anthropic instead of the /login.
+  settings=$(jq -c --arg home "$HOME" --arg account "$account" '
+    walk(if type == "string" then gsub("\\$HOME"; $home) else . end)
+    | if $account == "personal" then . * {apiKeyHelper: "", env: {ANTHROPIC_BASE_URL: "https://api.anthropic.com",
       ANTHROPIC_DEFAULT_OPUS_MODEL: "", ANTHROPIC_DEFAULT_SONNET_MODEL: "", ANTHROPIC_DEFAULT_HAIKU_MODEL: "",
-      CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS: ""}}' "$settings") || exit 1
-  fi
+      CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS: ""}} else . end' "$conf/chief-settings.json") || exit 1
   # Claude Code submits with Alt+Enter (Option+Enter), and `hc send` presses it only in a terminal started
   # from a template that says so. Open the Chief from that template in a new tab of this space.
   here=$(sh "$conf/current-app.sh")

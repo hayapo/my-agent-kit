@@ -230,6 +230,22 @@ chk test "$(printf 'x\n2\n' | chief sh "$launcher" chief 2>/dev/null)" = "person
 chk test "$(echo 1 | chief sh "$launcher" chief 2>/dev/null)" = "work|company"
 nostart() { if "$@" >/dev/null 2>&1 </dev/null; then fail=$((fail + 1)); echo "FAIL: started: $*"; else pass=$((pass + 1)); fi; }
 nostart chief sh "$launcher" chief
+# The shipped settings, as the launcher hands them to claude.
+cp "$here/chief-settings.json" "$lh/.config/agent-orchestration/chief-settings.json"
+chk test "$(chief sh "$launcher" chief --work)" = "work|company"
+s="$lh/settings"
+chk jq -e --arg h "$lh" '[.permissions.allow[] | select(test("python"))] == ["Bash(/usr/bin/python3 \($h)/.agents/skills/yomiyasu/scripts/yomiyasu_check.py *)", "Bash(/usr/bin/python3 \($h)/.agents/skills/yomiyasu/scripts/yomiyasu_lint.py *)"]' "$s"
+chk jq -e --arg h "$lh" '.hooks.PreToolUse[0].hooks[0].command == "sh \"\($h)/.config/agent-orchestration/chief-hook.sh\" || exit 2"' "$s"
+chk jq -e '[.. | strings | select(contains("$HOME"))] == []' "$s"
+chk jq -e '.env.YOMIYASU_STATE_DIR == "~/.local/state/agent-orchestration/chief/.yomiyasu"' "$s"
+chk jq -e '.sandbox.filesystem.allowWrite == ["~/.local/state/agent-orchestration/requests", "~/.local/state/agent-orchestration/chief/.yomiyasu"]' "$s"
+chk jq -e '.permissions.allow | index("Edit(~/.local/state/agent-orchestration/chief/projects/**/drafts/**)") != null' "$s"
+chk jq -e '[.permissions.ask[] | select(test(" (apply|commit|push)( |\\)|$)"))] | length == 6' "$s"
+chk jq -e '[.permissions.allow[] | select(test("agent-orchestration (apply|commit|push|init|close|cancel)"))] == []' "$s"
+# Inside the sandbox a command cannot reach the terminal app or sbx.
+chk jq -e '[.permissions | (.allow + .ask)[] | select(startswith("Bash(agent-orchestration ")) | .[5:-1]] - .sandbox.excludedCommands == []' "$s"
+chk test "$(chief sh "$launcher" chief --personal)" = "personal|"
+chk jq -e --arg h "$lh" '.apiKeyHelper == "" and (.permissions.allow | index("Bash(/usr/bin/python3 \($h)/.agents/skills/yomiyasu/scripts/yomiyasu_check.py *)")) != null' "$s"
 rm -rf "$tmp"
 
 echo "passed $pass, failed $fail"

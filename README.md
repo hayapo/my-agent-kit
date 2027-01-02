@@ -7,16 +7,17 @@ Claude と Codex を Herdr や Rex で動かすための、エージェントの
 | `agent-packages/` | APM のパッケージ（chief-of-agents、herdr-orchestration、rex-orchestration、plan-rename、agent-sandbox） |
 | `agent-orchestration/` | `agent-orchestration` と `codex-local` のコマンド、Chief のフック、端末のアプリを判定するスクリプト |
 | `herdr-app/mods/task-board/` | herdr-app でタスクとプランを表示する mod |
+| `herdr-core/templates/` | Chief とホストのワーカーを起動する hc のテンプレート |
 
 ## インストール
 
 dotfiles（chezmoi）が次のように配置する。
 
 1. mise が、GitHub のリリースの `my-agent-kit.tar.gz` を版を固定して入れる（`github:hayapo/my-agent-kit`）。
-2. chezmoi が、`~/.config/agent-packages`、`~/.config/agent-orchestration` のスクリプト、`~/.config/herdr-app/mods/task-board` を、mise のインストール先への symlink として置く。
+2. chezmoi が、`~/.config/agent-packages`、`~/.config/agent-orchestration` のスクリプトと `chief-settings.json`、`~/.config/herdr-app/mods/task-board`、`~/.config/herdr-core/templates` の各テンプレートを、mise のインストール先への symlink として置く。
 3. APM が、`~/.config/agent-packages` の各パッケージを `path:` の依存として、スキルとフックを配置する。
 
-設定（`chief-settings.json`、`config.json`、sandbox の kit、worker のテンプレートなど）は dotfiles 側にある。
+環境ごとの設定（`config.json`、sandbox の kit など）は dotfiles 側にある。
 
 ## リリース
 

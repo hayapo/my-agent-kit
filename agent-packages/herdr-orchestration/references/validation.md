@@ -140,8 +140,8 @@ for t in agent-orchestration/test_*.sh agent-packages/agent-sandbox/scripts/test
 
 They use a temporary HOME with fake hc, herdr-app and sbx. None enrolls a real
 session, deploys with APM or enables any live harness, and none replaces the live
-hc/herdr-app gates above. The rendered chief-settings and the agent-base sandbox
-kit live in the dotfiles, whose own tests cover them.
+hc/herdr-app gates above. The agent-base sandbox kit lives in the dotfiles, whose
+own tests cover it.
 
 The TUI mock suite covers persisted separate-tab creation, the first worker
 pane, `agent start` and no-wait initial prompt, worker-originated notification
